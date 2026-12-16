@@ -1,0 +1,55 @@
+digraph AuditFlow {
+  graph [rankdir=TB, fontname="Times New Roman", fontsize=14, nodesep=0.35, ranksep=0.7, pad=0.3, bgcolor="white"];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="white", color="#444444"];
+  edge  [fontname="Helvetica", fontsize=9, color="#444444"];
+
+  internet [label="Public Internet", shape=ellipse, fillcolor="#f2f2f2"];
+
+  subgraph cluster_remote {
+    label="Remote / home"; style="dashed"; color="#888888"; fontname="Helvetica"; fontsize=11;
+    remote [label="Partner / manager laptop\n(VPN client, MFA sign-in)"];
+  }
+
+  subgraph cluster_office {
+    label="Office network (private LAN)"; style="rounded"; color="#1f4e79"; penwidth=2; fontname="Helvetica-Bold"; fontsize=12;
+    staff [label="Staff PCs / browsers\n(partner, manager, staff)"];
+    dns [label="Internal DNS\nauditflow.<internal-subdomain>\n(resolves only on LAN / VPN)", fillcolor="#f7f7f7"];
+
+    subgraph cluster_A {
+      label="Mac mini A  (M4, 16 GB, 512 GB)  –  EXISTING PRODUCTION, NOT CHANGED"; style="filled"; fillcolor="#eef3ea"; color="#4d7a35"; fontname="Helvetica-Bold"; fontsize=11;
+      n8n [label="n8n\n(production)", fillcolor="#dbe8d2"];
+      litellm [label="LiteLLM\n(production)", fillcolor="#dbe8d2"];
+      other [label="Other existing\nservices", fillcolor="#dbe8d2"];
+      wf [label="Proposed extension only:\napproved n8n workflow\n\"deadline reminder e-mail\"", style="rounded,dashed,filled", fillcolor="#ffffff", color="#4d7a35"];
+    }
+
+    subgraph cluster_B {
+      label="Mac mini B  (M4, 16 GB, 512 GB)  –  AuditFlow host"; style="filled"; fillcolor="#e8f0f8"; color="#1f4e79"; fontname="Helvetica-Bold"; fontsize=11;
+      proxy [label="Reverse proxy (Caddy)\nHTTPS :443, internal certificate", fillcolor="#d2e2f2"];
+      app [label="AuditFlow app\nFlask + Gunicorn\n127.0.0.1:8000\nrole-based access", fillcolor="#d2e2f2"];
+      db [label="Database\nSQLite (WAL) – PostgreSQL if >20 users\nlocal only, FileVault-encrypted disk", shape=cylinder, fillcolor="#bcd3ea"];
+      bk [label="Backup job (launchd, 01:00 daily)\nrestic: encrypt + verify", fillcolor="#d2e2f2"];
+      vpn [label="VPN endpoint\n(Tailscale / WireGuard)", fillcolor="#d2e2f2"];
+    }
+
+    ssd [label="Backup target 1\nExternal SSD / NAS\n(not on Mac mini B)\n14 daily copies", shape=cylinder, fillcolor="#fff2cc", color="#b8860b"];
+  }
+
+  cloud [label="Backup target 2 (off-site)\nCloud object storage, e.g. Backblaze B2\nweekly, client-side encrypted\n8 weekly copies", shape=cylinder, fillcolor="#fff2cc", color="#b8860b"];
+  spare [label="Recovery machine\n(replacement Mac / PC)\nRTO 4 working hours\nRPO 24 hours", fillcolor="#fde2e2", color="#aa3333"];
+
+  staff -> dns [style=dotted, arrowhead=none];
+  staff -> proxy [label="HTTPS (LAN)", color="#1f4e79", penwidth=1.6];
+  remote -> vpn [label="encrypted VPN tunnel\n(no port forwarding)", color="#1f4e79", penwidth=1.6];
+  vpn -> proxy [color="#1f4e79"];
+  proxy -> app [color="#1f4e79"];
+  app -> db [label="localhost only", color="#1f4e79"];
+  db -> bk [style=dashed];
+  bk -> ssd [label="daily, encrypted", color="#b8860b", penwidth=1.4];
+  bk -> cloud [label="weekly, encrypted", color="#b8860b", penwidth=1.4];
+  wf -> proxy [label="read-only API token\n(future, needs approval)", style=dashed, color="#4d7a35"];
+  ssd -> spare [label="restore if B fails", style=dashed, color="#aa3333"];
+  cloud -> spare [label="restore if office lost", style=dashed, color="#aa3333"];
+  internet -> proxy [label="BLOCKED: no inbound ports,\nDB never exposed", color="#c00000", fontcolor="#c00000", arrowhead=tee, style=bold];
+  internet -> remote [style=invis];
+}
