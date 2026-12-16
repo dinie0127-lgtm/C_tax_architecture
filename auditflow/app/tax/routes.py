@@ -20,9 +20,8 @@ from app.services import tax as tax_service
 from app.services.clients import list_clients
 from app.services.common import current_user, login_required, role_required, today
 
-# ASSUMPTION: A's create_app() imports `bp` from this file and registers it.
-# If A's skeleton uses another variable name, rename it here only.
-bp = Blueprint("tax", __name__, url_prefix="/tax")
+# A's create_app() imports `bp` from this file and registers it at /tax.
+bp = Blueprint("tax", __name__)  # A registers it with url_prefix="/tax"
 
 
 @bp.app_context_processor

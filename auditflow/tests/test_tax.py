@@ -61,7 +61,7 @@ def test_calculate_due_date_missing_base_returns_none():
 @pytest.fixture
 def app():
     app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite://",
-                      "DEMO_TODAY": TODAY, "WTF_CSRF_ENABLED": False})
+                      "DEMO_TODAY": TODAY.isoformat(), "WTF_CSRF_ENABLED": False})
     with app.app_context():
         db.create_all()
         nurul = User(id=2, name="Nurul Aisyah binti Rahman", role="manager",
