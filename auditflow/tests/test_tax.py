@@ -3,8 +3,7 @@
 Run:  pytest tests/test_tax.py -v
 
 Covers PLAN §17: T08 (TX-03), T09 (TX-04), T10 (TX-05), plus TX-01/TX-02.
-ASSUMPTION: A's create_app() accepts an optional dict of config overrides
-(create_app(test_config)). If it does not, ask A to add it (2 lines).
+Uses create_app(test_config) from A's skeleton (DEMO_TODAY is an ISO string).
 """
 from datetime import date, timedelta
 from types import SimpleNamespace
@@ -16,7 +15,8 @@ from app.constants import UNVERIFIED_LABEL
 from app.models import db, Client, TaxDeadline, TaxRule, User
 from app.services import tax
 
-TODAY = date(2026, 12, 17)          # fixed "today" so results never depend on the real date
+TODAY_STR = "2026-12-17"
+TODAY = date.fromisoformat(TODAY_STR)
 
 
 # ---------------------------------------------------------------------------
